@@ -14,19 +14,19 @@ func TestRunAddToActiveBenchmark(t *testing.T) {
 	base := t.TempDir()
 	writeConfig(base, &models.DefaultConfiguration)
 	src := t.TempDir()
-	lvl := filepath.Join(src, "a.level")
+	lvl := filepath.Join(src, "a.lvl")
 	os.WriteFile(lvl, []byte("x"), 0644)
 
 	if !runAdd(base, []string{lvl}, false) {
 		t.Fatal("runAdd failed")
 	}
-	if _, err := os.Stat(filepath.Join(config.BenchmarkDir(base, "default"), "a.level")); err != nil {
+	if _, err := os.Stat(filepath.Join(config.BenchmarkDir(base, "default"), "a.lvl")); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRunAddNoActiveBenchmark(t *testing.T) {
-	if runAdd(t.TempDir(), []string{"a.level"}, false) {
+	if runAdd(t.TempDir(), []string{"a.lvl"}, false) {
 		t.Fatal("expected failure")
 	}
 }
@@ -49,11 +49,17 @@ func TestAddFinalboss(t *testing.T) {
 
 	base := t.TempDir()
 	writeConfig(base, &models.DefaultConfiguration)
-	runAdd(base, []string{clone}, true)
-	entries, _ := os.ReadDir(config.BenchmarkDir(base, "default"))
+	dest := config.BenchmarkDir(base, "default")
+	if !runAdd(base, []string{clone}, true) {
+		t.Fatal("runAdd failed")
+	}
+	entries, err := os.ReadDir(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
 	n := 0
 	for _, e := range entries {
-		if filepath.Ext(e.Name()) == ".level" {
+		if filepath.Ext(e.Name()) == ".lvl" {
 			n++
 		}
 	}
@@ -61,8 +67,13 @@ func TestAddFinalboss(t *testing.T) {
 		t.Fatal("no levels added from finalboss")
 	}
 	// Re-adding must not duplicate.
-	runAdd(base, []string{clone}, true)
-	entries2, _ := os.ReadDir(config.BenchmarkDir(base, "default"))
+	if !runAdd(base, []string{clone}, true) {
+		t.Fatal("second runAdd failed")
+	}
+	entries2, err := os.ReadDir(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(entries2) != len(entries) {
 		t.Fatalf("duplicates created: %d -> %d", len(entries), len(entries2))
 	}

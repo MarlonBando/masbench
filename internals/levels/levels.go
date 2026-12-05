@@ -1,4 +1,4 @@
-// Package levels adds .level files to a benchmark folder.
+// Package levels adds .lvl files to a benchmark folder.
 package levels
 
 import (
@@ -11,7 +11,7 @@ import (
 )
 
 // Extension is the file extension of level files.
-const Extension = ".level"
+const Extension = ".lvl"
 
 // Result describes what Add did. Each entry is a human-readable message.
 type Result struct {
@@ -20,8 +20,8 @@ type Result struct {
 	Errors  []string
 }
 
-// Add copies the .level files found at paths into dest. A path is either a
-// .level file or a folder; a folder contributes the .level files directly in
+// Add copies the .lvl files found at paths into dest. A path is either a
+// .lvl file or a folder; a folder contributes the .lvl files directly in
 // it, or in all its subfolders when recursive is set. A level whose file name
 // already exists in dest is skipped. Invalid paths are reported in the result
 // and do not stop the remaining paths from being added.

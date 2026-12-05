@@ -14,15 +14,15 @@ var addRecursive bool
 
 func init() {
 	rootCmd.AddCommand(addCmd)
-	addCmd.Flags().BoolVarP(&addRecursive, "recursive", "r", false, "Also add .level files from all subfolders")
+	addCmd.Flags().BoolVarP(&addRecursive, "recursive", "r", false, "Also add .lvl files from all subfolders")
 }
 
 var addCmd = &cobra.Command{
 	Use:   "add <path>...",
 	Short: "Add levels to the active benchmark",
-	Long: `Add .level files to the active benchmark.
+	Long: `Add .lvl files to the active benchmark.
 
-Each path is a .level file or a folder. A folder adds only the .level files
+Each path is a .lvl file or a folder. A folder adds only the .lvl files
 directly inside it; use -r to include all its subfolders. Files are copied into
 the benchmark folder (.massbench/<name>/). A level whose file name already
 exists in the benchmark is skipped.`,
