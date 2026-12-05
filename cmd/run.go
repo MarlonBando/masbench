@@ -26,7 +26,7 @@ func init() {
 var runCmd = &cobra.Command{
 	Use:   "run [benchmark-name]",
 	Short: "Run a benchmark with masbench",
-	Long: `Execute a benchmark using masbench. Requires a configuration file (masbench_config.yml) to be present in the current directory.
+	Long: `Execute a benchmark using masbench. Requires a configuration file (.massbench/<benchmark>/config.yml) to be present in the current directory.
 
 DESCRIPTION
        The run command executes benchmarks against your client implementation.
@@ -115,7 +115,7 @@ func runBenchmark(name, message, algorithm string) {
 
 	if algorithm != "" {
 		if strings.Count(cfg.AlgorithmFlagFormat, "%s") != 1 {
-			fmt.Printf("\033[31mError in your configuration: The parameter AlgorithmFlagFormat in your masbench_config.yml must contain only one %%s'\033[0m\n")
+			fmt.Printf("\033[31mError in your configuration: The parameter AlgorithmFlagFormat in your benchmark config (.massbench/<benchmark>/config.yml) must contain only one %%s'\033[0m\n")
 			return
 		}
 		cfg.ClientCommand += " " + fmt.Sprintf(cfg.AlgorithmFlagFormat, algorithm)
