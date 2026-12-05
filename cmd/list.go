@@ -13,19 +13,25 @@ import (
 
 func init() {
 	rootCmd.AddCommand(listCmd)
+	listCmd.Flags().Bool("runs", false, "List the benchmark runs of the active benchmark instead of the benchmarks")
 	listCmd.Flags().BoolP("name-only", "n", false, "Show only benchrun names, hide descriptions")
 }
 
 var listCmd = &cobra.Command{
 	Short: "list all benchmarks",
 	Use:   "list",
-	Run: func(cmd *cobra.Command, args []string) {
+	Long:  "List all benchmarks, marking the active one with '*'. Use --runs to list the runs of the active benchmark.",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		runs, _ := cmd.Flags().GetBool("runs")
+		if !runs {
+			return listBenchmarks(".")
+		}
 		nameOnly, err := cmd.Flags().GetBool("name-only")
 		if err != nil {
-			fmt.Println("failed to read flag:", err)
-			return
+			return fmt.Errorf("failed to read flag: %w", err)
 		}
 		list(nameOnly)
+		return nil
 	},
 }
 

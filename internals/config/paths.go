@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -80,4 +81,69 @@ func MigrateLegacy(base string) (bool, error) {
 		}
 	}
 	return true, nil
+}
+
+// ValidateBenchmarkName rejects names that cannot be used as a folder name
+// directly under .massbench/.
+func ValidateBenchmarkName(name string) error {
+	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\`) ||
+		name == ActiveFileName {
+		return fmt.Errorf("invalid benchmark name %q", name)
+	}
+	return nil
+}
+
+// BenchmarkExists reports whether the named benchmark exists under base.
+func BenchmarkExists(base, name string) bool {
+	if ValidateBenchmarkName(name) != nil {
+		return false
+	}
+	info, err := os.Stat(BenchmarkDir(base, name))
+	return err == nil && info.IsDir()
+}
+
+// CreateBenchmark creates a new benchmark folder under base with the given
+// config content. It fails, changing nothing, if the benchmark already exists.
+func CreateBenchmark(base, name string, configData []byte) error {
+	if err := ValidateBenchmarkName(name); err != nil {
+		return err
+	}
+	dir := BenchmarkDir(base, name)
+	if _, err := os.Stat(dir); err == nil {
+		return fmt.Errorf("benchmark %q already exists", name)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, ConfigFileName), configData, 0644); err != nil {
+		os.RemoveAll(dir)
+		return err
+	}
+	return nil
+}
+
+// SwitchBenchmark makes the named benchmark the active one.
+func SwitchBenchmark(base, name string) error {
+	if !BenchmarkExists(base, name) {
+		return fmt.Errorf("benchmark %q does not exist", name)
+	}
+	return SetActiveBenchmark(base, name)
+}
+
+// ListBenchmarks returns the sorted benchmark names under base.
+func ListBenchmarks(base string) ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(base, RootDirName))
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names, nil
 }
