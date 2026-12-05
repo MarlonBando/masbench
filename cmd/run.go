@@ -121,8 +121,15 @@ func runBenchmark(name, message, algorithm string) {
 		cfg.ClientCommand += " " + fmt.Sprintf(cfg.AlgorithmFlagFormat, algorithm)
 	}
 
+	activeName, err := config.ActiveBenchmark(".")
+	if err != nil {
+		fmt.Printf("\033[31mError: no active benchmark found: %v\033[0m\n", err)
+		return
+	}
+	levelsDir := config.BenchmarkDir(".", activeName)
+
 	cmd := exec.Command("java", "-jar", cfg.ServerPath,
-		"-l", cfg.LevelsDir,
+		"-l", levelsDir,
 		"-o", logServerPath,
 		"-c", cfg.ClientCommand,
 		"-t", fmt.Sprintf("%d", cfg.Timeout),
