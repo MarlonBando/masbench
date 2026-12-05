@@ -24,19 +24,26 @@ func GetConfig() *models.Config {
 }
 
 func loadConfig(filePath ...string) {
-	configPath := "masbench_config.yml"
+	var configPath string
 	isDefaultPath := true
 	if len(filePath) > 0 && filePath[0] != "" {
 		configPath = filePath[0]
 		isDefaultPath = false
+	} else {
+		var err error
+		configPath, err = resolveActivePath()
+		if err != nil {
+			fmt.Printf("\033[31m%v\033[0m\n", err)
+			fmt.Println("Run 'masbench init' to create a benchmark.")
+			os.Exit(1)
+		}
 	}
 
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		if os.IsNotExist(err) && isDefaultPath {
-			fmt.Println("\033[31mNo masbench_config.yml found!\033[0m")
-			fmt.Println("Run 'masbench init' to create one or provide the path of an existing configuration file using the appropriate flag.")
-			fmt.Println("See the flag with 'masbench --help'")
+			fmt.Printf("\033[31mNo config found at %s!\033[0m\n", configPath)
+			fmt.Println("Run 'masbench init' to create one.")
 			os.Exit(1)
 		}
 		fmt.Printf("\033[31mError reading config file %s: %v\033[0m\n", configPath, err)
@@ -65,4 +72,17 @@ func loadConfig(filePath ...string) {
 			_ = os.WriteFile(configPath, append(data, []byte(appendLine)...), 0644)
 		}
 	}
+}
+
+// resolveActivePath finds the active benchmark's config in the current
+// directory, migrating a legacy root config file first if needed.
+func resolveActivePath() (string, error) {
+	if _, err := MigrateLegacy("."); err != nil {
+		return "", fmt.Errorf("error migrating %s: %v", LegacyConfigFileName, err)
+	}
+	path, err := ActiveConfigPath(".")
+	if err != nil {
+		return "", fmt.Errorf("no active benchmark found in %s/", RootDirName)
+	}
+	return path, nil
 }

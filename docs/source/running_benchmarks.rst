@@ -9,7 +9,7 @@ Prerequisites
 Before running benchmarks, ensure you have:
 
 1. Completed the initialization process (see :doc:`getting_started`)
-2. A valid ``masbench_config.yml`` file in your project root
+2. A valid ``.massbench/default/config.yml`` file (created by ``masbench init``)
 3. Your server executable (``.jar`` file) accessible
 4. Test levels in your specified levels directory
 5. A working client implementation

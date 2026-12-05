@@ -54,7 +54,7 @@ If you choose to skip the guided setup, a default ``masbench_config.yml`` file w
 Configuration Settings
 ----------------------
 
-After initialization, you'll have a ``masbench_config.yml`` file in your project root. Here's what each setting does:
+After initialization, you'll have a ``.massbench/default/config.yml`` file (created by ``masbench init``). Here's what each setting does:
 
 ServerPath
 ~~~~~~~~~~

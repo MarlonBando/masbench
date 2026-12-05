@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"masbench/internals/config"
 	"masbench/internals/models"
 
 	"github.com/spf13/cobra"
@@ -42,7 +43,20 @@ func runInit() {
 		return
 	}
 
-	fmt.Printf("%smasbench initialization will create masbench_config.yml in %s%s\n", colorWhite, currentDir, colorReset)
+	if _, err := os.Stat(filepath.Join(currentDir, config.RootDirName)); err == nil {
+		fmt.Printf("%s%s already exists in %s; leaving it untouched.%s\n", colorYellow, config.RootDirName, currentDir, colorReset)
+		return
+	}
+	if migrated, err := config.MigrateLegacy(currentDir); err != nil {
+		fmt.Printf("%sError migrating %s: %v%s\n", colorRed, config.LegacyConfigFileName, err, colorReset)
+		return
+	} else if migrated {
+		fmt.Printf("%sMoved %s into %s.%s\n", colorGreen, config.LegacyConfigFileName,
+			config.BenchmarkDir(currentDir, config.DefaultBenchmark), colorReset)
+		return
+	}
+
+	fmt.Printf("%smasbench initialization will create %s/%s in %s%s\n", colorWhite, config.RootDirName, config.DefaultBenchmark, currentDir, colorReset)
 	if !askForConfirmation("Do you want to continue? [Y/n]\n") {
 		fmt.Printf("%sInitialization cancelled.%s\n", colorRed, colorReset)
 		return
@@ -57,9 +71,13 @@ func runInit() {
 	}
 }
 
+func defaultConfigPath(basePath string) string {
+	return filepath.Join(config.BenchmarkDir(basePath, config.DefaultBenchmark), config.ConfigFileName)
+}
+
 func createDefaultConfig(basePath string) {
 	writeConfig(basePath, &models.DefaultConfiguration)
-	fmt.Printf("%sCreated default config file at %s. Please edit it manually.%s\n", colorGreen, filepath.Join(basePath, "masbench_config.yml"), colorReset)
+	fmt.Printf("%sCreated default config file at %s. Please edit it manually.%s\n", colorGreen, defaultConfigPath(basePath), colorReset)
 }
 
 func interactiveConfigCreation(basePath string) {
@@ -80,7 +98,7 @@ func interactiveConfigCreation(basePath string) {
 	}
 
 	writeConfig(basePath, &newConfig)
-	configPath := filepath.Join(basePath, "masbench_config.yml")
+	configPath := defaultConfigPath(basePath)
 	fmt.Printf("%sCreated config file at %s.%s\n", colorGreen, configPath, colorReset)
 }
 
@@ -91,8 +109,13 @@ func writeConfig(basePath string, cfg *models.Config) {
 		return
 	}
 
-	configPath := filepath.Join(basePath, "masbench_config.yml")
-	err = os.WriteFile(configPath, yamlData, 0644)
+	configPath := defaultConfigPath(basePath)
+	if err = os.MkdirAll(filepath.Dir(configPath), 0755); err == nil {
+		err = os.WriteFile(configPath, yamlData, 0644)
+	}
+	if err == nil {
+		err = config.SetActiveBenchmark(basePath, config.DefaultBenchmark)
+	}
 	if err != nil {
 		fmt.Printf("%sError writing config file: %v%s\n", colorRed, err, colorReset)
 	}
