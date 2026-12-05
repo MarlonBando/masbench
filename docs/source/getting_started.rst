@@ -72,6 +72,9 @@ LevelsDir
 
 This specifies the directory containing the levels you want to benchmark.
 
+.. note::
+   ``masbench run`` now runs the levels inside the active benchmark folder (``.massbench/<name>/``), not ``LevelsDir``. Add levels with ``masbench add <path>... [-r]``.
+
 .. tip::
    Create a separate folder containing only the levels you want to benchmark. This reduces benchmark time by avoiding unnecessary files.
 

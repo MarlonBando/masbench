@@ -79,6 +79,13 @@ EXAMPLES
 func runBenchmark(name, message, algorithm string) {
 	cfg := config.GetConfig()
 
+	activeName, err := config.ActiveBenchmark(".")
+	if err != nil {
+		fmt.Printf("\033[31mError: no active benchmark found: %v\033[0m\n", err)
+		return
+	}
+	levelsDir := config.BenchmarkDir(".", activeName)
+
 	// Create benchmark folder if it does not exist
 	if _, err := os.Stat(cfg.BenchmarkFolder); os.IsNotExist(err) {
 		if err := os.MkdirAll(cfg.BenchmarkFolder, os.ModePerm); err != nil {
@@ -122,7 +129,7 @@ func runBenchmark(name, message, algorithm string) {
 	}
 
 	cmd := exec.Command("java", "-jar", cfg.ServerPath,
-		"-l", cfg.LevelsDir,
+		"-l", levelsDir,
 		"-o", logServerPath,
 		"-c", cfg.ClientCommand,
 		"-t", fmt.Sprintf("%d", cfg.Timeout),
