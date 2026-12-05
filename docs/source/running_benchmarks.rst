@@ -50,7 +50,7 @@ The algorithm argument will be appended to your client command using the format 
 
 Here is a complete example showing how the configuration works together::
 
-   # masbench_config.yml
+   # .massbench/default/config.yml
    ClientCommand: "python -m searchclient.searchclient"
    AlgorithmFlagFormat: "-%s"
 
@@ -66,7 +66,7 @@ The final client command executed will be::
 
 If your client accepts the algorithm flag in a different format, you can customize ``AlgorithmFlagFormat`` in your configuration file. For example, if your client uses ``--algo <algorithm>``::
 
-   # masbench_config.yml
+   # .massbench/default/config.yml
    ClientCommand: "python -m searchclient.searchclient"
    AlgorithmFlagFormat: "--algo %s"
 

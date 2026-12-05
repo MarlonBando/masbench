@@ -21,7 +21,7 @@ To get started with masbench, you need to initialize it in your project. This is
 
 .. important::
    It is **highly recommended** to run this command from the same directory where you normally run the command to run a level. 
-   This ensures that the ``masbench_config.yml`` file is created in the root folder, making it easier to manage and locate.
+   This ensures that the ``.massbench/`` folder (with the ``default`` benchmark's ``config.yml``) is created in the project root, making it easier to manage and locate.
 
 .. code-block:: bash
 
@@ -49,7 +49,7 @@ If you choose the guided initialization, masbench will prompt you for each confi
 Default Configuration
 ~~~~~~~~~~~~~~~~~~~~~
 
-If you choose to skip the guided setup, a default ``masbench_config.yml`` file will be created with placeholder values that you can edit manually.
+If you choose to skip the guided setup, a default ``.massbench/default/config.yml`` file will be created with placeholder values that you can edit manually.
 
 Configuration Settings
 ----------------------
@@ -130,7 +130,7 @@ This sets the maximum time (in seconds) that each level benchmark can run before
 Sample Configuration
 --------------------
 
-Here's a complete example of a ``masbench_config.yml`` file:
+Here's a complete example of a ``.massbench/default/config.yml`` file:
 
 .. code-block:: yaml
 
