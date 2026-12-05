@@ -305,3 +305,15 @@ For example:
    - For comparing benchmark results, see the :doc:`comparison` guide
    - For summary reports, see the :doc:`summary` guide
    - For initial setup, see the :doc:`getting_started` guide
+
+Managing several benchmarks
+---------------------------
+
+Benchmarks live in ``.massbench/<name>/``. Manage them like git branches:
+
+.. code-block:: bash
+
+   massbench create <name>   # create a benchmark (does not switch to it)
+   massbench switch <name>   # make it the active benchmark
+   massbench list            # list benchmarks, active one marked with '*'
+   massbench list --runs     # list the runs of the active benchmark
