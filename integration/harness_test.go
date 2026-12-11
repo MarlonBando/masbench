@@ -238,37 +238,55 @@ func (c *cappedBuffer) String() string {
 	return c.buf.String()
 }
 
+// knownLine matches the lines that are safe to print while the client may be
+// running. It must match a whole line: the server and the client write to the
+// same output, so client text can end up inside a line of the server.
+var knownLine = regexp.MustCompile(`^(` + strings.Join([]string{
+	`Running benchmark: [\w.-]+`,
+	`\[server\]\[info\] Running client on level file: \.massbench/[\w-]+/[\w-]+\.lvl`,
+	`\[server\]\[info\] Level solved: (Yes|No)\.`,
+	`\[server\]\[info\] Actions used: [\d,]+\.`,
+	`\[server\]\[info\] Time to solve: [\d,.]+ seconds\.`,
+	`\[server\]\[error\] The argument after -c can not be blank\.`,
+	`\[server\]\[error\] Could not load domain, failed to parse level file\.`,
+	`\[server\]\[error\] Could not start client process\.`,
+	`\[server\]\[error\] Cannot run program "[\w./-]+": error=2, No such file or directory`,
+	`\[client\]\[info\] Waiting for client process to terminate by itself\.`,
+	`\[client\]\[info\] Client terminated\.`,
+	`\[client\]\[info\] Client timed out\.`,
+	`\[client\]\[info\] Sending termination signal to client process \(PID = \d+\)\.`,
+	`\[client\]\[error\] Client closed its output stream before sending its name\.`,
+	`\[client\]\[error\] Timed out while waiting for client name\.`,
+	`\[client\]\[error\] Could not send level to client and/or log\.`,
+	`\[client\]\[error\] Stream closed`,
+	`\[output truncated\]`,
+}, "|") + `)?\n?$`)
+
+// serverEnded matches what masbench prints once the server and the client have
+// ended.
+var serverEnded = regexp.MustCompile(`^\x1b\[(32mBenchmark run completed successfully\.|31mError running benchmark: .*)\x1b\[0m\n$`)
+
 // hideClientOutput removes what the client printed from the output of masbench,
-// such as stack traces with source paths. While the server runs, only the lines
-// the server wrote itself are kept.
+// such as stack traces with source paths. Unknown lines are hidden too, until
+// masbench reports that the server has ended.
 func hideClientOutput(out string) string {
+	if !strings.Contains(out, "[server]") {
+		return out // the server prints a line before it starts the client
+	}
 	var kept strings.Builder
-	serverRuns, hidden := false, 0
+	ended, hidden := false, 0
 	for _, line := range strings.SplitAfter(out, "\n") {
-		switch {
-		case hasAnyPrefix(line, "[server][", "[client][info]", "[client][warning]", "[client][error]"):
-			serverRuns = true
-		case hasAnyPrefix(line, "\033[32mBenchmark run completed", "\033[31mError running benchmark"):
-			serverRuns = false
-		case serverRuns:
+		ended = ended || serverEnded.MatchString(line)
+		if ended || knownLine.MatchString(line) {
+			kept.WriteString(line)
+		} else {
 			hidden++
-			continue
 		}
-		kept.WriteString(line)
 	}
 	if hidden > 0 {
-		fmt.Fprintf(&kept, "[%d lines of client output hidden]\n", hidden)
+		fmt.Fprintf(&kept, "[%d lines hidden, they may come from the client]\n", hidden)
 	}
 	return kept.String()
-}
-
-func hasAnyPrefix(s string, prefixes ...string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) {
-			return true
-		}
-	}
-	return false
 }
 
 // project is a temporary folder in which masbench is used.
