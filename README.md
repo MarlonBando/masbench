@@ -65,3 +65,27 @@ Download and install Go from the [official website](https://golang.org/dl/).
    ```bash
    ./masbench --help
    ```
+
+### Running the tests
+
+The unit tests need nothing but Go:
+
+```bash
+go test ./...
+```
+
+The integration tests run the real masbench with the real server and our own client, finalboss. They need:
+
+- **Linux or macOS**
+- **Java 17 or later**
+- **Git** and a checkout of the finalboss repository, which is private
+
+Set `FINALBOSS_DIR` to the absolute path of your finalboss checkout and run:
+
+```bash
+FINALBOSS_DIR=/path/to/finalboss go test -tags integration ./integration/...
+```
+
+The tests always use the same finalboss commit, written in `integration/finalboss_commit.txt`. They read it from git, so the branch you are on and your uncommitted changes do not matter, and your checkout is not modified. If something is missing, the tests fail and tell you what to do.
+
+finalboss is private and this repository is public: never commit its code, jar or levels here.
