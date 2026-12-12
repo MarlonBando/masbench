@@ -24,7 +24,7 @@ type MetricComparison struct {
 	Value2        float64
 	Diff          float64
 	DiffPct       float64
-	Status        string // "improvement", "regression", "unchanged"
+	Status        string // "improvement", "regression", "unchanged", or "unknown" when one run has no value
 	IsImprovement bool
 }
 
