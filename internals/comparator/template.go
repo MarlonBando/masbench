@@ -198,33 +198,33 @@ const reportTemplate = `<!DOCTYPE html>
                                 {{.LevelName}}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.Generated.Status}}">
-                                <div class="font-semibold">{{printf "%.0f vs %.0f" .Generated.Value1 .Generated.Value2}}</div>
+                                <div class="font-semibold">{{metricValues 0 .Generated}}</div>
                                 <div class="text-xs {{if .Generated.IsImprovement}}text-green-600{{else if eq .Generated.Status "regression"}}text-red-600{{else}}text-gray-500{{end}}">
-                                    {{printf "%.0f (%.1f%%)" .Generated.Diff .Generated.DiffPct}}
+                                    {{metricDelta .Generated}}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.Explored.Status}}">
-                                <div class="font-semibold">{{printf "%.0f vs %.0f" .Explored.Value1 .Explored.Value2}}</div>
+                                <div class="font-semibold">{{metricValues 0 .Explored}}</div>
                                 <div class="text-xs {{if .Explored.IsImprovement}}text-green-600{{else if eq .Explored.Status "regression"}}text-red-600{{else}}text-gray-500{{end}}">
-                                    {{printf "%.0f (%.1f%%)" .Explored.Diff .Explored.DiffPct}}
+                                    {{metricDelta .Explored}}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.MemoryAlloc.Status}}">
-                                <div class="font-semibold">{{printf "%.2f vs %.2f" .MemoryAlloc.Value1 .MemoryAlloc.Value2}}</div>
+                                <div class="font-semibold">{{metricValues 2 .MemoryAlloc}}</div>
                                 <div class="text-xs {{if .MemoryAlloc.IsImprovement}}text-green-600{{else if eq .MemoryAlloc.Status "regression"}}text-red-600{{else}}text-gray-500{{end}}">
-                                    {{printf "%.2f (%.1f%%)" .MemoryAlloc.Diff .MemoryAlloc.DiffPct}}
+                                    {{metricDelta .MemoryAlloc}}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.Time.Status}}">
-                                <div class="font-semibold">{{printf "%.3f vs %.3f" .Time.Value1 .Time.Value2}}</div>
+                                <div class="font-semibold">{{metricValues 3 .Time}}</div>
                                 <div class="text-xs {{if .Time.IsImprovement}}text-green-600{{else if eq .Time.Status "regression"}}text-red-600{{else}}text-gray-500{{end}}">
-                                    {{printf "%.3f (%.1f%%)" .Time.Diff .Time.DiffPct}}
+                                    {{metricDelta .Time}}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.Actions.Status}}">
-                                <div class="font-semibold">{{printf "%.0f vs %.0f" .Actions.Value1 .Actions.Value2}}</div>
+                                <div class="font-semibold">{{metricValues 0 .Actions}}</div>
                                 <div class="text-xs {{if .Actions.IsImprovement}}text-green-600{{else if eq .Actions.Status "regression"}}text-red-600{{else}}text-gray-500{{end}}">
-                                    {{printf "%.0f (%.1f%%)" .Actions.Diff .Actions.DiffPct}}
+                                    {{metricDelta .Actions}}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 {{.Solved.Status}}">
