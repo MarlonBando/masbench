@@ -88,4 +88,6 @@ FINALBOSS_DIR=/path/to/finalboss go test -tags integration ./integration/...
 
 The tests always use the same finalboss commit, written in `integration/finalboss_commit.txt`. They read it from git, so the branch you are on and your uncommitted changes do not matter, and your checkout is not modified. If something is missing, the tests fail and tell you what to do.
 
+CI runs both suites on every pull request and on pushes to `main`. Pull requests from forks only get the unit tests, because they cannot access finalboss.
+
 finalboss is private and this repository is public: never commit its code, jar or levels here.

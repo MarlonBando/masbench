@@ -1,0 +1,89 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on main each get
+# their own group, so none of them is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Vet
+      run: go vet ./...
+
+    - name: Run unit tests
+      run: go test ./...
+
+  # finalboss is private, but the logs, caches and artifacts of this repo are
+  # public: do not cache or upload anything in this job.
+  integration:
+    name: Integration tests
+    # Pull requests from forks cannot read the deploy key.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache: false # on by default, it would save the Go build cache
+
+    - name: Set up Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - name: Read the pinned finalboss commit
+      id: finalboss
+      run: |
+        commit=$(cat integration/finalboss_commit.txt)
+        if [[ ! $commit =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::integration/finalboss_commit.txt must contain only a full 40-character commit SHA"
+          exit 1
+        fi
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout finalboss
+      uses: actions/checkout@v7
+      with:
+        repository: MarlonBando/finalboss
+        ref: ${{ steps.finalboss.outputs.commit }}
+        ssh-key: ${{ secrets.FINALBOSS_DEPLOY_KEY }}
+        persist-credentials: false
+        path: .finalboss # go ignores folders that start with a dot
+
+    - name: Run integration tests
+      run: go test -tags integration -count=1 ./integration/...
+      env:
+        FINALBOSS_DIR: ${{ github.workspace }}/.finalboss
