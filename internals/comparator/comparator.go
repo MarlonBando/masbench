@@ -5,7 +5,9 @@ import (
 	"html/template"
 	"masbench/internals/models"
 	"masbench/internals/utils"
+	"math"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/go-gota/gota/dataframe"
@@ -14,7 +16,10 @@ import (
 func GenerateHTMLReport(df1, df2 dataframe.DataFrame, name1, name2, outputPath string) error {
 	report := prepareComparisonData(df1, df2, name1, name2)
 
-	tmpl, err := template.New("report").Parse(reportTemplate)
+	tmpl, err := template.New("report").Funcs(template.FuncMap{
+		"metricValues": metricValues,
+		"metricDelta":  metricDelta,
+	}).Parse(reportTemplate)
 	if err != nil {
 		return fmt.Errorf("failed to parse template: %w", err)
 	}
@@ -117,7 +122,39 @@ func prepareComparisonData(df1, df2 dataframe.DataFrame, name1, name2 string) Co
 	return report
 }
 
+// metricValues renders a metric's value in both runs. A level that timed out
+// or crashed has no value, which the dataframe fills with NaN.
+func metricValues(precision int, m MetricComparison) string {
+	return formatNumber(precision, m.Value1) + " vs " + formatNumber(precision, m.Value2)
+}
+
+// metricDelta renders the change between the two runs, or a dash when one of
+// them has no value to compare.
+func metricDelta(m MetricComparison) string {
+	if math.IsNaN(m.Value1) || math.IsNaN(m.Value2) || math.IsNaN(m.DiffPct) {
+		return "-"
+	}
+	return fmt.Sprintf("%.0f (%.1f%%)", m.Diff, m.DiffPct)
+}
+
+func formatNumber(precision int, v float64) string {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return "-"
+	}
+	return strconv.FormatFloat(v, 'f', precision, 64)
+}
+
 func compareMetric(val1, val2 float64, lowerIsBetter bool) MetricComparison {
+	if math.IsNaN(val1) || math.IsNaN(val2) {
+		if math.IsNaN(val1) && math.IsNaN(val2) {
+			// Neither run has the value: nothing changed.
+			return MetricComparison{Value1: val1, Value2: val2, Status: "unchanged", Diff: 0, DiffPct: 0}
+		}
+		// One run has the value and the other does not, so there is no change
+		// to report and no percentage to compute.
+		return MetricComparison{Value1: val1, Value2: val2, Status: "unknown", Diff: math.NaN(), DiffPct: math.NaN()}
+	}
+
 	diff := val1 - val2
 	var diffPct float64
 	if val2 != 0 {
