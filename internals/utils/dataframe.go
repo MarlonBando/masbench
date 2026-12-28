@@ -2,8 +2,11 @@ package utils
 
 import (
 	"fmt"
+	"masbench/internals/models"
 	"os"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/go-gota/gota/dataframe"
 )
@@ -53,13 +56,7 @@ func GetFloatFromDF(df dataframe.DataFrame, row int, colName string) float64 {
 		return 0.0
 	}
 
-	valStr := df.Elem(row, colIndex).String()
-	val, err := strconv.ParseFloat(valStr, 64)
-	if err != nil {
-		return 0.0
-	}
-
-	return val
+	return parseMetric(colName, df.Elem(row, colIndex).String())
 }
 
 // GetFloatFromMap extracts a float64 value from a map
@@ -70,6 +67,16 @@ func GetFloatFromMap(data map[string]string, colName string) float64 {
 		return 0.0
 	}
 
+	return parseMetric(colName, valStr)
+}
+
+// Older results kept the server's thousands separators in the Time column.
+var groupedTime = regexp.MustCompile(`^\d{1,3}(?:,\d{3})+(?:\.\d+)?$`)
+
+func parseMetric(colName, valStr string) float64 {
+	if colName == models.ColTime && groupedTime.MatchString(valStr) {
+		valStr = strings.ReplaceAll(valStr, ",", "")
+	}
 	val, err := strconv.ParseFloat(valStr, 64)
 	if err != nil {
 		return 0.0
