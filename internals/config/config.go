@@ -1,7 +1,9 @@
 package config
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"sync"
 
@@ -51,27 +53,66 @@ func loadConfig(filePath ...string) {
 	}
 
 	instance = &models.Config{}
-	if err := yaml.Unmarshal(data, instance); err != nil {
+	updated, err := decodeConfig(data, instance)
+	if err != nil {
 		fmt.Printf("\033[31mError parsing config file: %v\033[0m\n", err)
 		os.Exit(1)
 	}
-
-	// This is necessary for people that already initialize their masbench
-	// prior the algo update, this will automatically add the AlgorithmFlagFormat
-	// to their configuration
-	if instance.AlgorithmFlagFormat == "" {
-		defaultFormat := models.DefaultConfiguration.AlgorithmFlagFormat
-		instance.AlgorithmFlagFormat = defaultFormat
-
-		if isDefaultPath {
-			appendLine := fmt.Sprintf("AlgorithmFlagFormat: %s\n", defaultFormat)
-			// Ensure there's a newline before the new field
-			if len(data) > 0 && data[len(data)-1] != '\n' {
-				appendLine = "\n" + appendLine
-			}
-			_ = os.WriteFile(configPath, append(data, []byte(appendLine)...), 0644)
-		}
+	if isDefaultPath && updated != nil {
+		_ = os.WriteFile(configPath, updated, 0644)
 	}
+}
+
+// decodeConfig returns updated YAML only when the old config needs migrating.
+// Edit the YAML nodes so comments and fields outside models.Config survive.
+func decodeConfig(data []byte, cfg *models.Config) ([]byte, error) {
+	var doc yaml.Node
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	if err := dec.Decode(&doc); err != nil && err != io.EOF {
+		return nil, err
+	}
+	root := &yaml.Node{Kind: yaml.MappingNode}
+	if len(doc.Content) != 0 && doc.Content[0].ShortTag() != "!!null" {
+		root = doc.Content[0]
+	}
+	const key = "AlgorithmFlagFormat"
+	defaultFormat := models.DefaultConfiguration.AlgorithmFlagFormat
+	var format *yaml.Node
+	if root.Kind != yaml.MappingNode {
+		return nil, root.Decode(cfg)
+	}
+	for i := 0; i < len(root.Content); i += 2 {
+		if root.Content[i].Value != key {
+			continue
+		}
+		value := root.Content[i+1]
+		// Older versions appended the default after an empty value.
+		// Leave other duplicate keys for the decoder to reject.
+		if format != nil && format.Kind == yaml.ScalarNode &&
+			(format.Value == "" || format.ShortTag() == "!!null") && value.Value == defaultFormat {
+			root.Content = append(root.Content[:i], root.Content[i+2:]...)
+			break
+		}
+		format = value
+	}
+	if err := root.Decode(cfg); err != nil {
+		return nil, err
+	}
+	if cfg.AlgorithmFlagFormat != "" {
+		return nil, nil
+	}
+
+	cfg.AlgorithmFlagFormat = defaultFormat
+	// Only the first document is loaded. Never discard a trailing document.
+	if dec.Decode(&yaml.Node{}) != io.EOF {
+		return nil, nil
+	}
+	if format == nil {
+		format = &yaml.Node{}
+		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, format)
+	}
+	format.SetString(defaultFormat)
+	return yaml.Marshal(root)
 }
 
 // resolveActivePath finds the active benchmark's config in the current

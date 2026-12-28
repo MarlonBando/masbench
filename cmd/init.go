@@ -89,13 +89,11 @@ func interactiveConfigCreation(basePath string) {
 	benchmarkFolder := askForBenchmarkFolder(reader)
 	clientCommand := askForClientCommand(reader)
 
-	newConfig := models.Config{
-		ServerPath:      serverPath,
-		LevelsDir:       levelsDir,
-		BenchmarkFolder: benchmarkFolder,
-		ClientCommand:   clientCommand,
-		Timeout:         180, // Default timeout to simplify initialization
-	}
+	newConfig := models.DefaultConfiguration
+	newConfig.ServerPath = serverPath
+	newConfig.LevelsDir = levelsDir
+	newConfig.BenchmarkFolder = benchmarkFolder
+	newConfig.ClientCommand = clientCommand
 
 	writeConfig(basePath, &newConfig)
 	configPath := defaultConfigPath(basePath)
